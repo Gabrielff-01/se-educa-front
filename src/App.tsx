@@ -5,14 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { BottomNav } from "@/components/BottomNav";
 import { NaoLidasContext } from "@/components/Painel";
 import { TEMA_PERFIL } from "@/theme/colors";
-import { HOME_BY_PERFIL, PERFIL_BY_SCREEN, screenFromHash } from "@/routes";
+import { HOME_BY_PERFIL, PERFIL_BY_SCREEN, TELAS_PUBLICAS, screenFromHash } from "@/routes";
 import type { ScreenId } from "@/routes";
-import { Cadastro } from "@/screens/acesso/Cadastro";
-import { Inicio } from "@/screens/acesso/Inicio";
 import { Inscricao } from "@/screens/acesso/Inscricao";
 import { Login } from "@/screens/acesso/Login";
 import type { Chegada } from "@/screens/acesso/Login";
-import { Splash } from "@/screens/acesso/Splash";
 import { AlunoHome } from "@/screens/aluno/AlunoHome";
 import { BibliotecaVirtual } from "@/screens/aluno/BibliotecaVirtual";
 import { Boletim } from "@/screens/aluno/Boletim";
@@ -33,7 +30,6 @@ import { MeuPerfil } from "@/screens/comum/MeuPerfil";
 import { Notificacoes } from "@/screens/comum/Notificacoes";
 import { Pedidos } from "@/screens/comum/Pedidos";
 import { Tarefas } from "@/screens/comum/Tarefas";
-import { TodasTelas } from "@/screens/comum/TodasTelas";
 import { AdmAlunos } from "@/screens/escola/AdmAlunos";
 import { AdmBoletins } from "@/screens/escola/AdmBoletins";
 import { AdmDiario } from "@/screens/escola/AdmDiario";
@@ -83,15 +79,32 @@ import { Matricula } from "@/screens/servicos/Matricula";
 import { SecretariaVirtual } from "@/screens/servicos/SecretariaVirtual";
 import { useApi } from "@/hooks/useApi";
 import { UsuarioContext } from "@/hooks/useUsuario";
-import { logout, sessaoAtual } from "@/lib/api";
+import { EVENTO_SAIU, logout, sessaoAtual, verificarSessao } from "@/lib/api";
 import type { Notificacao, Usuario } from "@/lib/tipos";
 import type { A11y, EscCtx, Perfil } from "@/types";
 
+/* PORTEIRO: decide qual tela pode aparecer agora.
+   - Sem login: só o login e a matrícula pela internet. Qualquer outro endereço vira login.
+   - Com login: o login e a matrícula voltam pro Início do perfil.
+   - Tela de outro perfil (ex.: aluno abrindo "#/rhProfessores"): volta pro Início do perfil.
+   Assim, copiar o endereço e abrir em outro navegador cai no login. */
+function telaPermitida(tela: ScreenId, usuario: Usuario | null): ScreenId {
+  if (!usuario) return TELAS_PUBLICAS.includes(tela) ? tela : "login";
+  const inicio = HOME_BY_PERFIL[usuario.perfil];
+  if (TELAS_PUBLICAS.includes(tela)) return inicio;
+  const dono = PERFIL_BY_SCREEN[tela];
+  return dono && dono !== usuario.perfil ? inicio : tela;
+}
+
 export default function App() {
-  // Quem está logado (vem do login na API e fica guardado no navegador).
+  // Quem está logado (vem do login na API; o crachá fica guardado só neste navegador).
   const [usuario, setUsuario] = useState<Usuario | null>(() => sessaoAtual()?.usuario ?? null);
-  const [screen, setScreen] = useState<ScreenId>(() => screenFromHash() ?? "splash");
-  const [perfil, setPerfil] = useState<Perfil>(() => PERFIL_BY_SCREEN[screenFromHash() ?? "splash"] ?? usuario?.perfil ?? "aluno");
+  // A tela pedida (pelo endereço ou por um clique). A que aparece de verdade passa pelo porteiro.
+  const [pedida, setScreen] = useState<ScreenId>(() => screenFromHash() ?? "login");
+  const screen = telaPermitida(pedida, usuario);
+  const usuarioRef = useRef(usuario);
+  usuarioRef.current = usuario;
+  const perfil: Perfil = usuario?.perfil ?? "aluno";
   const [a11y, setA11y] = useState<A11y>({ fontScale: 1, contraste: false, animacoes: true });
   // Ida e volta entre o login e a matrícula: o CPF novo vai pra matrícula; o CPF com cadastro volta pro login.
   const [cpfDaMatricula, setCpfDaMatricula] = useState<string | undefined>();
@@ -101,14 +114,13 @@ export default function App() {
 
   const goHome = () => setScreen(HOME_BY_PERFIL[perfil]);
 
-  const showChrome = !["splash", "inicio", "inscricao", "login", "cadastro", "telas"].includes(screen);
+  const showChrome = !TELAS_PUBLICAS.includes(screen);
   const showNav = showChrome && screen !== "chat";
 
   const [escCtx, setEscCtx] = useState<EscCtx>("todas");
   const [fichaDe, setFichaDe] = useState<number | null>(null); // escola escolhida na tela Escolas da DIES
   const abrirFicha = (id: number) => { setFichaDe(id); setScreen("fichaEscola"); };
   const nav = (s: ScreenId) => { if (s === "escolas") setEscCtx("todas"); setScreen(s); };
-  const openGallery = (s: ScreenId) => { setScreen(s); const p = PERFIL_BY_SCREEN[s]; if (p) setPerfil(p); };
 
   /* Rotas: cada tela ganha um endereço próprio (#/notas, #/perfil...).
      Assim o botão "voltar" do navegador funciona e dá pra mandar o link de uma tela. */
@@ -116,22 +128,47 @@ export default function App() {
   useEffect(() => {
     const alvo = `#/${screen}`;
     if (window.location.hash !== alvo) {
-      // A splash não entra no histórico: "voltar" a partir do login não deve reabrir ela
-      if (prevScreen.current === null || prevScreen.current === "splash") window.history.replaceState(null, "", alvo);
+      // Ao abrir o site (ou quando o porteiro trocou a tela), substitui o endereço em vez de
+      // empilhar: assim o "voltar" do navegador não leva pra uma tela que não podia abrir.
+      if (prevScreen.current === null || pedida !== screen) window.history.replaceState(null, "", alvo);
       else window.history.pushState(null, "", alvo);
     }
+    if (pedida !== screen) setScreen(screen);
     prevScreen.current = screen;
-  }, [screen]);
+  }, [screen, pedida]);
   useEffect(() => {
-    const onVoltar = () => { const s = screenFromHash(); if (s) openGallery(s); };
+    const onVoltar = () => { const s = screenFromHash(); if (s) setScreen(s); };
     window.addEventListener("popstate", onVoltar);
     return () => window.removeEventListener("popstate", onVoltar);
   }, []);
-  const entrar = (u: Usuario) => { setUsuario(u); setPerfil(u.perfil); setScreen(HOME_BY_PERFIL[u.perfil]); };
-  const sair = () => { logout(); setUsuario(null); setScreen("inicio"); };
-  // Depois da splash: quem já está logado vai direto pra tela inicial do seu perfil;
-  // quem não está vê a tela de entrada (Fazer matrícula ou Já tenho cadastro).
-  const depoisDaSplash = () => (usuario ? entrar(usuario) : setScreen("inicio"));
+
+  const entrar = (u: Usuario) => { setUsuario(u); setScreen(HOME_BY_PERFIL[u.perfil]); };
+  // Sai e esquece o que estava aberto (a próxima pessoa no mesmo computador começa do zero).
+  const encerrar = () => { setUsuario(null); setFichaDe(null); setChegada(null); setCpfDaMatricula(undefined); setScreen("login"); };
+  const sair = () => { logout(); encerrar(); };
+
+  // Ao abrir o site com um crachá guardado: a API confirma se ele ainda vale (pode ter vencido
+  // ou sido cancelado no botão Sair de outra aba). Se não vale, volta pro login.
+  useEffect(() => {
+    if (!sessaoAtual()) return;
+    verificarSessao().then((u) => (u ? setUsuario(u) : encerrar()));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // A sessão acabou no meio do uso (crachá venceu) ou a pessoa saiu/entrou em OUTRA aba.
+  useEffect(() => {
+    const acabou = () => encerrar();
+    const outraAba = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== "se-educa-sessao") return;
+      const sessao = sessaoAtual();
+      if (!sessao) encerrar(); // saiu na outra aba: sai aqui também
+      else if (sessao.usuario.id !== usuarioRef.current?.id) { setUsuario(sessao.usuario); setScreen(HOME_BY_PERFIL[sessao.usuario.perfil]); } // entrou outra pessoa
+      // (se for só o crachá renovado na outra aba, não muda nada aqui)
+    };
+    window.addEventListener(EVENTO_SAIU, acabou);
+    window.addEventListener("storage", outraAba);
+    return () => { window.removeEventListener(EVENTO_SAIU, acabou); window.removeEventListener("storage", outraAba); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Número no sino: quantas notificações novas. Busca de novo a cada troca de tela
   // (assim, depois de abrir as notificações, o número some).
@@ -140,15 +177,12 @@ export default function App() {
   useEffect(() => { recarregarNotificacoes(); }, [screen, recarregarNotificacoes]);
   const naoLidas = (notificacoes.dados ?? []).filter((n) => n.nova).length;
 
-  const voltar = () => (window.history.length > 1 ? window.history.back() : setScreen("inicio"));
+  const voltar = () => (window.history.length > 1 ? window.history.back() : goHome());
 
   const renderScreen = () => {
     switch (screen) {
-      case "splash": return <Splash go={depoisDaSplash} />;
-      case "inicio": return <Inicio onMatricula={() => irPraMatricula()} onLogin={() => irProLogin()} onTelas={() => setScreen("telas")} />;
-      case "inscricao": return <Inscricao key={cpfDaMatricula ?? "novo"} cpfInicial={cpfDaMatricula} voltar={() => setScreen("inicio")} irProLogin={irProLogin} />;
-      case "login": return <Login key={chegada?.usuario ?? "vazio"} chegada={chegada} onEnter={entrar} onVoltar={() => setScreen("inicio")} onMatricula={irPraMatricula} onTelas={() => setScreen("telas")} />;
-      case "cadastro": return <Cadastro back={() => setScreen("login")} />;
+      case "login": return <Login key={chegada?.usuario ?? "vazio"} chegada={chegada} onEnter={entrar} onMatricula={irPraMatricula} />;
+      case "inscricao": return <Inscricao key={cpfDaMatricula ?? "novo"} cpfInicial={cpfDaMatricula} voltar={() => irProLogin()} irProLogin={irProLogin} />;
       case "alunoHome": return <AlunoHome nav={nav} />;
       case "responsavelHome": return <ResponsavelHome nav={nav} />;
       case "notas": return <Notas back={goHome} />;
@@ -217,20 +251,19 @@ export default function App() {
       case "documentos": return <EnviarDocumentos back={goHome} />;
       case "escDocumentos": return <DocumentosRecebidos back={goHome} />;
       case "escInscricoes": return <EscInscricoes back={goHome} nav={nav} />;
-      case "telas": return <TodasTelas back={voltar} abrir={openGallery} />;
     }
   };
 
-  // Largura máxima do conteúdo: login/cadastro ficam estreitos (formulário),
-  // o resto usa uma coluna confortável de ler no desktop. A splash, a entrada e a matrícula
-  // pela internet (fundo cinza próprio e coluna centralizada, igual à página HTML) ocupam tudo.
+  // Largura máxima do conteúdo: o login fica estreito (formulário),
+  // o resto usa uma coluna confortável de ler no desktop. A matrícula pela internet
+  // (fundo cinza próprio e coluna centralizada, igual à página HTML) ocupa tudo.
   // As telas de Início no visual novo (painel com coluna do calendário) usam a tela larga.
   // Cor do perfil (aluno azul, responsável índigo, professor azul-petróleo, escola verde, secretaria laranja).
   // Vira variáveis CSS que o menu, os botões e os cartões do Início usam.
   const tema = TEMA_PERFIL[perfil] ?? TEMA_PERFIL.aluno;
   const varsDoTema = { "--perfil": tema.cor, "--perfil-escura": tema.escura, "--perfil-luz": tema.luz, "--perfil-clara": tema.clara } as React.CSSProperties;
   const TELAS_LARGAS: ScreenId[] = ["alunoHome", "responsavelHome", "professorHome", "escolaHome", "secretariaHome"];
-  const largura = ["splash", "inicio", "inscricao"].includes(screen) ? "" : screen === "login" || screen === "cadastro" ? "max-w-md" : TELAS_LARGAS.includes(screen) ? "max-w-[1360px]" : "max-w-3xl";
+  const largura = screen === "inscricao" ? "" : screen === "login" ? "max-w-md" : TELAS_LARGAS.includes(screen) ? "max-w-[1360px]" : "max-w-3xl";
 
   return (
     <UsuarioContext.Provider value={usuario}>

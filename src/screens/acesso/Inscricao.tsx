@@ -253,8 +253,7 @@ export function Inscricao({ voltar, irProLogin, cpfInicial }: { voltar: () => vo
           <p className="mb-8 text-[14.5px] leading-relaxed [overflow-wrap:anywhere]" style={{ color: "#64748b" }}>
             Para acompanhar, entre com o e-mail <b style={{ color: "#1e293b" }}>{pronto.email}</b> e a senha que você criou. Depois que a escola aprovar, esse mesmo login abre o app do aluno.
           </p>
-          <div className="mx-auto flex max-w-[420px] flex-col gap-3 md:flex-row">
-            <Botao secundario onClick={voltar}>Voltar ao Início</Botao>
+          <div className="mx-auto flex max-w-[260px] flex-col gap-3">
             <Botao onClick={() => irProLogin()}>Ir para o login</Botao>
           </div>
         </div>
@@ -280,7 +279,7 @@ export function Inscricao({ voltar, irProLogin, cpfInicial }: { voltar: () => vo
           </form>
           {conferindo && <p className="mt-3 text-center text-[12.5px]" style={{ color: "#64748b" }}>Se o servidor estava dormindo, pode levar até 1 minuto.</p>}
         </div>
-        <button type="button" onClick={voltar} className="mx-auto mt-6 block text-[13.5px] font-semibold" style={{ color: AZUL }}>Voltar ao início</button>
+        <button type="button" onClick={voltar} className="mx-auto mt-6 block text-[13.5px] font-semibold" style={{ color: AZUL }}>Voltar ao login</button>
       </>,
     );
   }
@@ -409,7 +408,7 @@ export function Inscricao({ voltar, irProLogin, cpfInicial }: { voltar: () => vo
         )}
       </form>
 
-      <button type="button" onClick={voltar} className="mx-auto mt-6 block text-[13.5px] font-semibold" style={{ color: AZUL }}>Desistir e voltar ao início</button>
+      <button type="button" onClick={voltar} className="mx-auto mt-6 block text-[13.5px] font-semibold" style={{ color: AZUL }}>Desistir e voltar ao login</button>
     </>,
   );
 }

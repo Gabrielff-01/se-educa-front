@@ -3,7 +3,7 @@
 import type { Perfil } from "@/types";
 
 export const SCREENS = [
-  "splash", "inicio", "inscricao", "login", "cadastro", "alunoHome", "responsavelHome", "notas", "frequencia", "horarios", "boletim",
+  "login", "inscricao", "alunoHome", "responsavelHome", "notas", "frequencia", "horarios", "boletim",
   "matricula", "escolas", "acompanhamento", "secretariaVirtual", "notificacoes",
   "perfil", "configuracoes", "professorHome", "escolaHome", "secretariaHome", "calendario", "chat",
   "tarefas", "comunicados", "historico", "profNotas", "profFrequencia", "profDiario", "profPlanejamento",
@@ -13,7 +13,6 @@ export const SCREENS = [
   "diesEscolas", "diesTurmas", "diesCursos", "diesCalendario", "diesAtos", "diesMunicipios", "dedOfertas", "dedMatrizes", "rhProfessores", "rhLotacoes",
   "rhPainel", "rhCarencias", "rhAfastamentos", "admAlunos", "historicoAlteracoes", "escPedidos", "diesPedidos",
   "documentos", "escDocumentos", "fichaEscola", "escInscricoes", "escOlimpiadas", "escRotas", "olimpiadas",
-  "telas",
 ] as const;
 
 export type ScreenId = (typeof SCREENS)[number];
@@ -23,6 +22,10 @@ export function screenFromHash(): ScreenId | null {
   const h = window.location.hash.replace(/^#\/?/, "");
   return (SCREENS as readonly string[]).includes(h) ? (h as ScreenId) : null;
 }
+
+/* As ÚNICAS telas que abrem sem login. Qualquer outra, sem login, vira a tela de login
+   (ex.: alguém cola "site.com/#/notas" num navegador onde não entrou). */
+export const TELAS_PUBLICAS: readonly ScreenId[] = ["login", "inscricao"];
 
 export const HOME_BY_PERFIL: Record<Perfil, ScreenId> = { aluno: "alunoHome", responsavel: "responsavelHome", professor: "professorHome", escola: "escolaHome", secretaria: "secretariaHome" };
 
