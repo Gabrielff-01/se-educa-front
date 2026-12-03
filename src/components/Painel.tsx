@@ -9,7 +9,7 @@ import { IconBell, IconChevron, IconGear, IconGrad, IconUser } from "@/component
 import type { IconProps } from "@/components/icons";
 import type { EventoAgenda } from "@/lib/tipos";
 import type { ScreenId } from "@/routes";
-import { AMBER, BLUE, GREEN, INDIGO, INK, INK_SOFT, PERFIL, PERFIL_CLARA, PERFIL_ESCURA, PERFIL_LUZ, RED, TEAL, TINT_BLUE, TINT_GREEN, TINT_LILAC, TINT_TEAL, VIOLET } from "@/theme/colors";
+import { AMBER, BLUE, GREEN, INDIGO, INK, INK_SOFT, PERFIL, PERFIL_CLARA, PERFIL_ESCURA, PERFIL_LUZ, PINK, RED, TEAL, TINT_BLUE, TINT_GREEN, TINT_LILAC, TINT_TEAL, VIOLET } from "@/theme/colors";
 
 /* Quantas notificações novas a pessoa tem (o App coloca o número aqui; o sino do Início lê). */
 export const NaoLidasContext = createContext(0);
@@ -20,7 +20,7 @@ const DIAS_SEMANA = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
 export const DIAS_LONGOS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 
 /* Cor da bolinha de cada tipo de evento do calendário */
-export const COR_EVENTO: Record<string, string> = { prova: BLUE, tarefa: VIOLET, feriado: RED, recesso: AMBER, ferias: TEAL, planejamento: INDIGO, aula: GREEN };
+export const COR_EVENTO: Record<string, string> = { prova: BLUE, tarefa: VIOLET, feriado: RED, recesso: AMBER, ferias: TEAL, planejamento: INDIGO, aula: GREEN, olimpiada: PINK };
 
 export function saudacao() {
   const hora = new Date().getHours();
@@ -337,7 +337,7 @@ export function Pendencia({ texto, n, cor, ir }: { texto: string; n: number; cor
 }
 
 /* Próximas datas do calendário (de hoje em diante), no formato da linha do tempo. */
-const NOME_TIPO: Record<string, string> = { feriado: "Feriado", recesso: "Recesso", ferias: "Férias", prova: "Avaliação", planejamento: "Planejamento", tarefa: "Tarefa" };
+const NOME_TIPO: Record<string, string> = { feriado: "Feriado", recesso: "Recesso", ferias: "Férias", prova: "Avaliação", planejamento: "Planejamento", tarefa: "Tarefa", olimpiada: "Olimpíada" };
 export function proximasDatas(eventos: EventoAgenda[], ir: () => void, quantas = 5): ItemLinha[] {
   const hoje = isoDe(new Date());
   const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;

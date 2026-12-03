@@ -51,7 +51,7 @@ src/
   components/   peças reutilizáveis: TopBar, BottomNav, Avatar, botões, ícones, Form (campos e avisos)
   lib/          api.ts (login e pedidos à API), tipos.ts (formato dos dados) e formato.ts (datas, horas)
   screens/      uma tela por arquivo, separadas por perfil
-    acesso/       Splash, Login, Cadastro
+    acesso/       Login (primeira tela) e Inscricao (matrícula pela internet)
     aluno/        telas do aluno
     responsavel/  telas do responsável
     professor/    telas do professor

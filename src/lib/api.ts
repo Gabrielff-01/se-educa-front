@@ -2,6 +2,8 @@
 
    - API_URL: endereço da API. No seu PC é o runserver; na Vercel vem da variável VITE_API_URL.
    - login(): manda usuário e senha e guarda o "crachá" (token JWT) no navegador.
+   - logout(): cancela o crachá na API (botão Sair) e apaga tudo que ficou guardado.
+   - verificarSessao(): ao abrir o site, pergunta pra API se o crachá guardado ainda vale.
    - api(): faz qualquer pedido já mostrando o crachá. Se ele venceu, tenta renovar uma vez.
    - apiPublica(): pedido SEM login (ex.: a matrícula pela internet, feita antes de ter conta).
    - baixar(): busca um arquivo (ex.: o PDF de um documento) e devolve ele pronto pra mostrar na tela. */
@@ -12,6 +14,18 @@ export const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000")
 
 const CHAVE = "se-educa-sessao";
 
+/* SEGURANÇA DO LOGIN (pedido do mentor)
+   - A senha só viaja no corpo do POST de login, por HTTPS. Ela NUNCA vai pro endereço
+     (a barra lá em cima só tem o nome da tela, ex.: #/notas) e NUNCA fica guardada no navegador.
+   - O que fica guardado é o crachá (token JWT), no localStorage. O localStorage é de cada
+     navegador: copiar o endereço e abrir em outro navegador (ou no PC de outra pessoa)
+     NÃO leva o crachá junto, e o App manda pro login.
+   - O crachá de acesso vale 30 minutos; o de renovação, 8 horas. No botão Sair, a API
+     cancela o de renovação, então nem uma cópia dele funciona mais. */
+const OUTRAS_CHAVES = ["se-educa-aluno-escolhido"]; // apagadas também ao sair
+
+/* Aviso pro App: "a sessão acabou" (venceu ou foi cancelada). Ele volta pro login. */
+export const EVENTO_SAIU = "se-educa:saiu";
 export type Sessao = { access: string; refresh: string; usuario: Usuario };
 
 /* Erro que a API devolveu, já com a mensagem pronta pra mostrar na tela.
@@ -93,11 +107,27 @@ export async function login(username: string, password: string): Promise<Sessao>
   return dados as Sessao;
 }
 
-export function logout() {
+/* Apaga tudo o que o SE Educa guardou neste navegador. */
+function limparTudo() {
   salvarSessao(null);
+  try { OUTRAS_CHAVES.forEach((chave) => localStorage.removeItem(chave)); } catch { /* sem localStorage */ }
 }
 
-/* Pede um novo crachá de acesso usando o de renovação (vale 7 dias). */
+/* Botão Sair: pede pra API cancelar o crachá de renovação e limpa o navegador.
+   Não espera a resposta: mesmo sem internet, a pessoa sai na hora. */
+export function logout() {
+  const sessao = sessaoAtual();
+  if (sessao) pedir("/api/auth/sair/", { method: "POST", body: JSON.stringify({ refresh: sessao.refresh }) }).catch(() => {});
+  limparTudo();
+}
+
+/* A sessão acabou sem a pessoa clicar em Sair (crachá vencido ou cancelado). */
+function sessaoAcabou() {
+  limparTudo();
+  window.dispatchEvent(new Event(EVENTO_SAIU));
+}
+
+/* Pede um novo crachá de acesso usando o de renovação (vale 8 horas). */
 async function renovar(sessao: Sessao): Promise<Sessao | null> {
   const resposta = await pedir("/api/auth/refresh/", { method: "POST", body: JSON.stringify({ refresh: sessao.refresh }) });
   if (!resposta.ok) return null;
@@ -107,20 +137,45 @@ async function renovar(sessao: Sessao): Promise<Sessao | null> {
   return nova;
 }
 
+/* Uma tela pede várias coisas ao mesmo tempo. Se o crachá venceu, todas recebem 401 juntas;
+   assim só UMA renovação vai pra API e as outras esperam por ela. */
+let renovando: Promise<Sessao | null> | null = null;
+function renovarUmaVez(sessao: Sessao) {
+  if (!renovando) renovando = renovar(sessao).finally(() => { renovando = null; });
+  return renovando;
+}
+
 /* Faz o pedido com o crachá; se ele venceu (401), renova uma vez e tenta de novo. */
 async function pedirLogado(caminho: string, opcoes: RequestInit) {
   let sessao = sessaoAtual();
   if (!sessao) throw new ErroApi("Faça login para ver estes dados.", 401);
   let resposta = await pedir(caminho, opcoes, sessao.access);
   if (resposta.status === 401) {
-    sessao = await renovar(sessao);
+    sessao = await renovarUmaVez(sessao);
     if (!sessao) {
-      logout();
+      sessaoAcabou();
       throw new ErroApi("Sua sessão expirou. Entre de novo.", 401);
     }
     resposta = await pedir(caminho, opcoes, sessao.access);
   }
   return resposta;
+}
+
+/* Ao abrir o site: o crachá guardado ainda vale? Devolve o usuário atualizado,
+   ou null se a sessão acabou (aí o App mostra o login). Se o servidor estiver fora do ar,
+   confia no que está guardado (os pedidos seguintes conferem de novo). */
+export async function verificarSessao(): Promise<Usuario | null> {
+  const sessao = sessaoAtual();
+  if (!sessao) return null;
+  try {
+    const usuario = await api<Usuario>("/api/auth/eu/");
+    const atual = sessaoAtual();
+    if (atual) salvarSessao({ ...atual, usuario });
+    return usuario;
+  } catch (e) {
+    if (e instanceof ErroApi && e.status === 401) { limparTudo(); return null; }
+    return sessao.usuario;
+  }
 }
 
 /* Pedido genérico. Ex.: api<Escola[]>("/api/escolas/")

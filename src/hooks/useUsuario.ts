@@ -1,6 +1,6 @@
 /* Quem está logado, disponível em qualquer tela sem precisar passar por props.
 
-   const usuario = useUsuario();   // null se ninguém entrou (ex.: galeria "Todas as telas")
+   const usuario = useUsuario();   // null se ninguém entrou (só acontece no login e na matrícula)
 
    O App coloca o usuário aqui com <UsuarioContext.Provider value={usuario}>. */
 

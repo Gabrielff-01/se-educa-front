@@ -10,7 +10,7 @@ import { Screen } from "@/components/Screen";
 import { SectionHeader } from "@/components/SectionHeader";
 import { TopBar } from "@/components/TopBar";
 import { EstadoApi } from "@/components/Form";
-import { IconChat, IconChevron, IconEdit, IconGrid, IconLayers, IconLogout, IconShield } from "@/components/icons";
+import { IconChat, IconChevron, IconEdit, IconGrid, IconLogout, IconShield } from "@/components/icons";
 import { ALUNO } from "@/data/aluno";
 import { PERFIS } from "@/data/perfis";
 import { useApi } from "@/hooks/useApi";
@@ -91,7 +91,6 @@ export function MeuPerfil({ back, onLogout, perfil, nav, usuario }: { back: () =
           {[
             { t: "Configurações e acessibilidade", d: "Fonte, contraste, notificações", Icon: IconGrid, s: "configuracoes" as ScreenId },
             { t: "Central de mensagens", d: "Falar com a escola", Icon: IconChat, s: "chat" as ScreenId },
-            { t: "Todas as telas do protótipo", d: "Atalho para qualquer tela", Icon: IconLayers, s: "telas" as ScreenId },
           ].map((o) => (
             <button key={o.t} onClick={() => nav(o.s)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-[color:var(--color-surface)] transition">
               <div className="grid h-9 w-9 flex-none place-items-center rounded-xl" style={{ background: BLUE + "12", color: BLUE }}><o.Icon size={18} /></div>

@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { PrimaryButton } from "@/components/PrimaryButton";
-import { IconAlert, IconBack, IconEdit, IconGrad, IconLayers, IconShield } from "@/components/icons";
+import { IconAlert, IconBack, IconEdit, IconGrad, IconShield } from "@/components/icons";
 import { apiPublica, login } from "@/lib/api";
 import { mascaraCpf } from "@/lib/formato";
 import type { Identificacao, Usuario } from "@/lib/tipos";
 import { AMBER, BLUE, GREEN, INK, INK_SOFT, RED, TEAL } from "@/theme/colors";
 
-/* Login em 2 passos (pedido do mentor: sem a lista de contas com as senhas prontas).
+/* Login: é a PRIMEIRA tela do site (pedido do mentor: sem a tela "Fazer matrícula / Já tenho
+   cadastro" antes e sem o atalho "Ver todas as telas do protótipo").
+   Quem ainda não estuda na rede chega na matrícula pelo link "Fazer matrícula" ou digitando o CPF.
+
+   Funciona em 2 passos (pedido do mentor: sem a lista de contas com as senhas prontas).
    1. A pessoa digita o CPF, o usuário ou o e-mail e a API diz se já tem cadastro (POST /api/auth/identificar/).
       - tem cadastro (ou um pedido de matrícula pela internet): vai pro passo 2;
       - CPF novo: vai direto pra matrícula, com o CPF já preenchido;
@@ -24,11 +28,9 @@ const caixa = "w-full rounded-2xl border border-[color:var(--color-line)] bg-whi
 /* Se o que foi digitado é um CPF, mostra com pontos e traço; usuário e e-mail ficam como estão. */
 const bonito = (texto: string) => (/^[\d.\-\s]+$/.test(texto) && texto.replace(/\D/g, "").length === 11 ? mascaraCpf(texto) : texto);
 
-export function Login({ onEnter, onVoltar, onMatricula, onTelas, chegada }: {
+export function Login({ onEnter, onMatricula, chegada }: {
   onEnter: (u: Usuario) => void;
-  onVoltar: () => void;
   onMatricula: (cpf?: string) => void;
-  onTelas: () => void;
   chegada?: Chegada | null;
 }) {
   const [usuario, setUsuario] = useState(chegada?.usuario ?? "");
@@ -69,8 +71,12 @@ export function Login({ onEnter, onVoltar, onMatricula, onTelas, chegada }: {
   const entrar = () => {
     if (!senha) { setErro("Digite a senha."); return; }
     esperando(async () => {
-      const sessao = await login(usuario.trim(), senha);
-      onEnter(sessao.usuario);
+      try {
+        const sessao = await login(usuario.trim(), senha);
+        onEnter(sessao.usuario);
+      } finally {
+        setSenha(""); // a senha não fica nem na memória da tela depois de usada
+      }
     });
   };
 
@@ -79,7 +85,10 @@ export function Login({ onEnter, onVoltar, onMatricula, onTelas, chegada }: {
   return (
     <div className="scroll-area flex-1 overflow-y-auto">
       <div className="px-6 pb-8 pt-2">
-        <button onClick={passoSenha ? trocar : onVoltar} aria-label="Voltar" className="mt-3 grid h-9 w-9 place-items-center rounded-full bg-white shadow-sm active:scale-95 transition" style={{ color: INK }}><IconBack size={20} /></button>
+        {/* A seta só aparece na senha (volta pro passo do CPF). No primeiro passo não tem pra onde voltar. */}
+        {passoSenha ? (
+          <button onClick={trocar} aria-label="Voltar" className="mt-3 grid h-9 w-9 place-items-center rounded-full bg-white shadow-sm active:scale-95 transition" style={{ color: INK }}><IconBack size={20} /></button>
+        ) : <div className="h-12" />}
         <div className="flex flex-col items-center">
           <div className="grid h-16 w-16 place-items-center rounded-3xl text-white shadow-lg" style={{ background: `linear-gradient(135deg, ${BLUE}, ${TEAL})` }}><IconGrad size={34} strokeWidth={2} /></div>
           <h1 className="mt-3 text-2xl font-extrabold" style={{ color: INK }}><span style={{ color: GREEN }}>SE</span> Educa</h1>
@@ -143,9 +152,6 @@ export function Login({ onEnter, onVoltar, onMatricula, onTelas, chegada }: {
         <div className="mt-8 flex items-center justify-center gap-2 text-[11px]" style={{ color: INK_SOFT }}>
           <IconShield size={14} /> Ambiente seguro · Governo de Sergipe
         </div>
-        <button onClick={onTelas} className="mx-auto mt-3 flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: BLUE }}>
-          <IconLayers size={15} /> Ver todas as telas do protótipo
-        </button>
       </div>
     </div>
   );

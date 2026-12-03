@@ -23,3 +23,5 @@ Em ordem de data. Detalhes e motivo de cada uma estão no arquivo do prompt.
 | 2026-10-30 | [06 Atos](06-atos-autorizativos.md) | v2 | Atos passam ao DIES; matriz por escola. |
 | 2026-11-11 | [06 Atos](06-atos-autorizativos.md) | v2 | Oferta de série exige ato. |
 | 2026-11-11 | [07 Login](07-login-e-matricula.md) | v2 | CPF primeiro; escola aprova matrícula. |
+| 2026-12-03 | [07 Login](07-login-e-matricula.md) | v3 | Direto no login; senhas com hashlib; endereço copiado pede login. |
+| 2026-12-03 | [10 Olimpíadas no calendário](10-olimpiadas-no-calendario.md) | v1 | Prova das olimpíadas da escola aparece no calendário. |

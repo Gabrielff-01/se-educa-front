@@ -1,7 +1,8 @@
 /* Calendário escolar: mês navegável com os eventos reais do ano letivo + a lista do mês.
    Dados: /api/agenda/?ano=AAAA — feriados, férias, recessos, planejamento, provas, sábados letivos,
-   início/fim das aulas e prazos de tarefas (para aluno/responsável, os da turma do aluno escolhido).
-   A parte de olimpíadas continua com dados fixos (src/data/calendario.ts), só como informação. */
+   início/fim das aulas, prazos de tarefas e o dia da prova das olimpíadas da escola
+   (para aluno/responsável, os da turma do aluno escolhido e só as olimpíadas da série dele).
+   No fim da tela fica uma lista fixa das olimpíadas nacionais (src/data/calendario.ts), só como referência. */
 
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
@@ -21,7 +22,7 @@ import { useUsuario } from "@/hooks/useUsuario";
 import type { ErroApi } from "@/lib/api";
 import { dataBR, hojeISO } from "@/lib/formato";
 import type { EventoAgenda } from "@/lib/tipos";
-import { AMBER, BLUE, GREEN, INDIGO, INK, INK_SOFT, RED, TEAL, VIOLET } from "@/theme/colors";
+import { AMBER, BLUE, GREEN, INDIGO, INK, INK_SOFT, PINK, RED, TEAL, VIOLET } from "@/theme/colors";
 
 /* Nome e cor de cada tipo de evento que a API manda */
 const TIPOS: Record<string, { nome: string; cor: string }> = {
@@ -32,6 +33,7 @@ const TIPOS: Record<string, { nome: string; cor: string }> = {
   ferias: { nome: "Férias", cor: TEAL },
   planejamento: { nome: "Planejamento", cor: INDIGO },
   aula: { nome: "Dia letivo", cor: GREEN },
+  olimpiada: { nome: "Olimpíada", cor: PINK },
 };
 const tipoDe = (t: string) => TIPOS[t] ?? { nome: t, cor: INK_SOFT };
 
@@ -39,6 +41,7 @@ const FILTROS: { id: string; label: string; tipos: string[] | null }[] = [
   { id: "todos", label: "Todos", tipos: null },
   { id: "provas", label: "Provas", tipos: ["prova"] },
   { id: "tarefas", label: "Tarefas", tipos: ["tarefa"] },
+  { id: "olimpiadas", label: "Olimpíadas", tipos: ["olimpiada"] },
   { id: "folgas", label: "Feriados e férias", tipos: ["feriado", "recesso", "ferias", "planejamento"] },
   { id: "aulas", label: "Dias letivos", tipos: ["aula"] },
 ];
@@ -165,7 +168,8 @@ function CalendarioMes({ back, caminho, topo, esperando = false, erroExtra = nul
   );
 }
 
-/* Olimpíadas: dados fixos do protótipo (src/data/calendario.ts), só para informação. */
+/* Olimpíadas nacionais: dados fixos (src/data/calendario.ts), só como referência.
+   As olimpíadas que a escola cadastra entram no calendário de cima, vindas da API (tipo "olimpiada"). */
 function Olimpiadas() {
   const [card, setCard] = useState<EvCal | null>(null);
   const [lembretes, setLembretes] = useState<string[]>([]);
@@ -175,7 +179,7 @@ function Olimpiadas() {
 
   return (
     <>
-      <SectionHeader title="Olimpíadas (informativo)" />
+      <SectionHeader title="Olimpíadas nacionais (referência)" />
       <p className="-mt-1 mb-2.5 text-[11.5px] leading-relaxed" style={{ color: INK_SOFT }}>Datas de referência das olimpíadas científicas. Confirme no site oficial de cada uma.</p>
       <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
         {olimpiadas.map((e) => (
