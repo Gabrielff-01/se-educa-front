@@ -12,6 +12,7 @@ import { Login } from "@/screens/acesso/Login";
 import type { Chegada } from "@/screens/acesso/Login";
 import { AlunoHome } from "@/screens/aluno/AlunoHome";
 import { BibliotecaVirtual } from "@/screens/aluno/BibliotecaVirtual";
+import { Leitor } from "@/screens/aluno/Leitor";
 import { Boletim } from "@/screens/aluno/Boletim";
 import { Frequencia } from "@/screens/aluno/Frequencia";
 import { HistoricoEscolar } from "@/screens/aluno/HistoricoEscolar";
@@ -115,11 +116,14 @@ export default function App() {
   const goHome = () => setScreen(HOME_BY_PERFIL[perfil]);
 
   const showChrome = !TELAS_PUBLICAS.includes(screen);
-  const showNav = showChrome && screen !== "chat";
+  const showNav = showChrome && screen !== "chat" && screen !== "leitor";
 
   const [escCtx, setEscCtx] = useState<EscCtx>("todas");
   const [fichaDe, setFichaDe] = useState<number | null>(null); // escola escolhida na tela Escolas da DIES
   const abrirFicha = (id: number) => { setFichaDe(id); setScreen("fichaEscola"); };
+  // Obra aberta no leitor da Biblioteca (guardada na aba, para o "recarregar" voltar ao mesmo livro).
+  const [obraAberta, setObraAberta] = useState<number | null>(() => Number(sessionStorage.getItem("obraAberta")) || null);
+  const abrirObra = (id: number) => { setObraAberta(id); sessionStorage.setItem("obraAberta", String(id)); setScreen("leitor"); };
   const nav = (s: ScreenId) => { if (s === "escolas") setEscCtx("todas"); setScreen(s); };
 
   /* Rotas: cada tela ganha um endereço próprio (#/notas, #/perfil...).
@@ -225,7 +229,8 @@ export default function App() {
       case "merenda": return <Merenda back={goHome} />;
       case "mapaEscolas": return <Escolas key="mapa" back={goHome} perfil={perfil} modoInicial="mapa" />;
       case "secPesquisas": return <SecPesquisas back={goHome} />;
-      case "biblioteca": return <BibliotecaVirtual back={goHome} />;
+      case "biblioteca": return <BibliotecaVirtual back={goHome} abrirObra={abrirObra} />;
+      case "leitor": return obraAberta ? <Leitor key={obraAberta} obraId={obraAberta} back={() => setScreen("biblioteca")} /> : <BibliotecaVirtual back={goHome} abrirObra={abrirObra} />;
       case "gestorFreqSocial": return <GestorFreqSocial back={goHome} />;
       case "gestorPendencias": return <GestorPendencias back={goHome} />;
       case "calendario": return <Calendario back={goHome} />;
